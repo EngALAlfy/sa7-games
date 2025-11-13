@@ -355,6 +355,12 @@ class GameService {
       final redWords = gameWords.sublist(8, 16);
       final neutralWords = gameWords.sublist(16, 25);
 
+      // Initialize revealed flags (all false)
+      final revealed = List<bool>.filled(gameWords.length, false);
+
+      // Set initial turn to blue and phase to 'hint'
+      final initialTurn = 'blue';
+
       // Update game status and save words to Firebase
       final ref = _database.ref('games/$gameCode');
       await ref.update({
@@ -367,12 +373,155 @@ class GameService {
           'neutral': neutralWords,
         },
         'grid': gameWords, // The 5x5 grid display order
+        'revealed': revealed,
+        'turn': initialTurn,
+        'phase': 'hint',
+        'currentHint': null,
       });
 
       print('Game started with words');
       return true;
     } catch (e) {
       print('Error starting game: $e');
+      return false;
+    }
+  }
+
+  /// Send a hint from the master for a team; only allowed during hint phase and by master
+  Future<bool> sendHint(String gameCode, String team, String hintWord, int count) async {
+    try {
+      final deviceId = UserService.instance.deviceId;
+      if (deviceId == null) return false;
+
+      // Verify it's the correct phase and turn
+      final gameRef = _database.ref('games/$gameCode');
+      final snapshot = await gameRef.get();
+      if (!snapshot.exists) return false;
+      final game = Map<String, dynamic>.from(snapshot.value as Map);
+      final turn = game['turn'] as String?;
+      final phase = game['phase'] as String?;
+
+      if (turn != team || phase != 'hint') {
+        print('Not allowed to send hint at this time');
+        return false;
+      }
+
+      // Verify sender is master of the team
+      final playerSnapshot = await _database.ref('games/$gameCode/players/$deviceId').get();
+      if (!playerSnapshot.exists) return false;
+      final playerData = playerSnapshot.value as Map;
+      if (playerData['type'] != 'master' || playerData['team'] != team) {
+        print('Only master of the team can send hint');
+        return false;
+      }
+
+      // Set currentHint and switch to guess phase
+      await gameRef.update({
+        'currentHint': {
+          'word': hintWord,
+          'count': count,
+          'from': deviceId,
+          'team': team,
+          'ts': DateTime.now().toIso8601String(),
+        },
+        'phase': 'guess',
+        'remainingGuesses': count + 1,
+      });
+
+      return true;
+    } catch (e) {
+      print('Error sending hint: $e');
+      return false;
+    }
+  }
+
+  /// Reveal a card at index (mark revealed = true). Returns the card owner type (blue/red/neutral) or null on error
+  Future<String?> revealCard(String gameCode, int index, String guessingTeam) async {
+    try {
+      final ref = _database.ref('games/$gameCode');
+      final snapshot = await ref.get();
+      if (!snapshot.exists) return null;
+      final game = Map<String, dynamic>.from(snapshot.value as Map);
+
+      final grid = List<String>.from(game['grid'] as List);
+      if (index < 0 || index >= grid.length) return null;
+      final word = grid[index];
+
+      // Determine which set contains the word
+      final blue = (game['words']?['blue'] as List?) ?? [];
+      final red = (game['words']?['red'] as List?) ?? [];
+
+      String owner = 'neutral';
+      if (blue.contains(word)) owner = 'blue';
+      if (red.contains(word)) owner = 'red';
+
+      // Update revealed index
+      final revealed = List<bool>.from(game['revealed'] as List? ?? List.filled(grid.length, false));
+      if (revealed[index] == true) {
+        return owner; // already revealed
+      }
+      revealed[index] = true;
+
+      // Update revealed
+      await ref.update({'revealed': revealed});
+
+      // Handle guessing rules: decrease remainingGuesses if correct, end turn on wrong guess
+      final remaining = (game['remainingGuesses'] as int?) ?? 0;
+
+      if (owner == guessingTeam) {
+        // correct guess
+        final newRemaining = (remaining > 0) ? remaining - 1 : 0;
+        await ref.update({'remainingGuesses': newRemaining});
+
+        // if no remaining guesses, end turn automatically
+        if (newRemaining <= 0) {
+          final next = guessingTeam == 'blue' ? 'red' : 'blue';
+          await ref.update({
+            'turn': next,
+            'phase': 'hint',
+            'currentHint': null,
+            'remainingGuesses': null,
+          });
+        }
+      } else {
+        // wrong guess -> immediately end turn and rotate
+        final next = guessingTeam == 'blue' ? 'red' : 'blue';
+        await ref.update({
+          'turn': next,
+          'phase': 'hint',
+          'currentHint': null,
+          'remainingGuesses': null,
+        });
+      }
+
+      return owner;
+    } catch (e) {
+      print('Error revealing card: $e');
+      return null;
+    }
+  }
+
+  /// End current guessing phase and rotate turn to the other team
+  Future<bool> endTurn(String gameCode) async {
+    try {
+      final ref = _database.ref('games/$gameCode');
+      final snapshot = await ref.get();
+      if (!snapshot.exists) return false;
+      final game = Map<String, dynamic>.from(snapshot.value as Map);
+
+      final turn = game['turn'] as String? ?? 'blue';
+      final next = turn == 'blue' ? 'red' : 'blue';
+
+      await ref.update({
+        'turn': next,
+        'phase': 'hint',
+        'currentHint': null,
+        'remainingGuesses': null,
+      });
+
+      return true;
+    } catch (e) {
+      print('Error ending turn: $e');
       return false;
     }
   }
