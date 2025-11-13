@@ -1,5 +1,6 @@
 import 'package:firebase_database/firebase_database.dart';
 import 'dart:math';
+import 'package:sa7/models/game.dart';
 import 'package:sa7/services/user_service.dart';
 
 class GameService {
@@ -182,6 +183,132 @@ class GameService {
 
       return games;
     });
+  }
+
+  /// Update player's team and role
+  Future<bool> updatePlayerRole(
+    String gameCode,
+    String deviceId,
+    TeamColor team,
+    PlayerType type,
+  ) async {
+    try {
+      // Check if trying to be master
+      if (type == PlayerType.master) {
+        // Check if team already has a master
+        final gameRef = _database.ref('games/$gameCode/players');
+        final snapshot = await gameRef.get();
+
+        if (snapshot.exists) {
+          final Map<dynamic, dynamic> playersData = snapshot.value as Map<dynamic, dynamic>;
+
+          for (var entry in playersData.entries) {
+            final player = entry.value as Map?;
+            if (player != null) {
+              final playerTeam = player['team'] as String?;
+              final playerType = player['type'] as String?;
+
+              // If another player is already master of this team, deny
+              if (playerTeam == team.toString().split('.').last &&
+                  playerType == 'master' &&
+                  entry.key != deviceId) {
+                print('Team already has a master');
+                return false;
+              }
+            }
+          }
+        }
+      }
+
+      // Update the player
+      final ref = _database.ref('games/$gameCode/players/$deviceId');
+      await ref.update({
+        'team': team.toString().split('.').last,
+        'type': type.toString().split('.').last,
+      });
+
+      return true;
+    } catch (e) {
+      print('Error updating player role: $e');
+      return false;
+    }
+  }
+
+  /// Get game players as a list
+  Future<List<GamePlayer>> getGamePlayers(String gameCode) async {
+    try {
+      final ref = _database.ref('games/$gameCode/players');
+      final snapshot = await ref.get();
+
+      if (!snapshot.exists) {
+        return [];
+      }
+
+      final players = <GamePlayer>[];
+      final Map<dynamic, dynamic> playersData = snapshot.value as Map<dynamic, dynamic>;
+
+      playersData.forEach((deviceId, playerData) {
+        final player = GamePlayer.fromMap(deviceId as String, playerData as Map);
+        players.add(player);
+      });
+
+      return players;
+    } catch (e) {
+      print('Error fetching game players: $e');
+      return [];
+    }
+  }
+
+  /// Get game players stream for real-time updates
+  Stream<List<GamePlayer>> getGamePlayersStream(String gameCode) {
+    return _database.ref('games/$gameCode/players').onValue.map((event) {
+      final players = <GamePlayer>[];
+
+      if (event.snapshot.exists) {
+        final Map<dynamic, dynamic> playersData = event.snapshot.value as Map<dynamic, dynamic>;
+
+        playersData.forEach((deviceId, playerData) {
+          final player = GamePlayer.fromMap(deviceId as String, playerData as Map);
+          players.add(player);
+        });
+      }
+
+      return players;
+    });
+  }
+
+  /// Check if current user is master of a team
+  Future<bool> isUserMasterOfTeam(String gameCode, TeamColor team) async {
+    try {
+      final deviceId = UserService.instance.deviceId;
+      if (deviceId == null) return false;
+
+      final ref = _database.ref('games/$gameCode/players/$deviceId');
+      final snapshot = await ref.get();
+
+      if (!snapshot.exists) return false;
+
+      final playerData = snapshot.value as Map?;
+      return playerData?['team'] == team.toString().split('.').last &&
+          playerData?['type'] == 'master';
+    } catch (e) {
+      return false;
+    }
+  }
+
+  /// Get team master
+  Future<GamePlayer?> getTeamMaster(String gameCode, TeamColor team) async {
+    try {
+      final players = await getGamePlayers(gameCode);
+      final teamPlayers = players.where((p) => p.team == team).toList();
+      final masters = teamPlayers.where((p) => p.type == PlayerType.master).toList();
+
+      if (masters.isEmpty) return null;
+      return masters.first;
+    } catch (e) {
+      print('Error getting team master: $e');
+      return null;
+    }
   }
 }
 

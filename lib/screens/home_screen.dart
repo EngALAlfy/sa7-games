@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:sa7/screens/join_game_screen.dart';
 import 'package:sa7/screens/old_games_screen.dart';
+import 'package:sa7/screens/pre_game_screen.dart';
 import 'package:sa7/screens/rank_screen.dart';
 import 'package:sa7/services/game_service.dart';
 import 'package:sa7/services/user_service.dart';
@@ -60,6 +61,7 @@ class _HomeScreenState extends State<HomeScreen> {
   void _showGameCreatedDialog(String gameCode) {
     showDialog(
       context: context,
+      barrierDismissible: false,
       builder: (context) => AlertDialog(
         title: const Text('Game Created!'),
         content: Column(
@@ -138,7 +140,24 @@ class _HomeScreenState extends State<HomeScreen> {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
-            child: const Text('OK'),
+            child: const Text('Cancel'),
+          ),
+          ElevatedButton(
+            onPressed: () {
+              Navigator.pop(context);
+              Navigator.of(context).pushReplacement(
+                MaterialPageRoute(
+                  builder: (context) => PreGameScreen(gameCode: gameCode),
+                ),
+              );
+            },
+            style: ElevatedButton.styleFrom(
+              backgroundColor: const Color(0xFF00897B),
+            ),
+            child: const Text(
+              'Go to Game',
+              style: TextStyle(color: Colors.white),
+            ),
           ),
         ],
       ),

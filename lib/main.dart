@@ -4,6 +4,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:sa7/firebase_options.dart';
 import 'package:sa7/screens/first_login_screen.dart';
 import 'package:sa7/screens/home_screen.dart';
+import 'package:sa7/screens/pre_game_screen.dart';
 import 'package:sa7/services/user_service.dart';
 
 Future<void> main() async {
@@ -47,6 +48,15 @@ class MyApp extends StatelessWidget {
             ),
       routes: {
         '/home': (context) => const HomeScreen(),
+      },
+      onGenerateRoute: (settings) {
+        if (settings.name == '/pre-game') {
+          final gameCode = settings.arguments as String;
+          return MaterialPageRoute(
+            builder: (context) => PreGameScreen(gameCode: gameCode),
+          );
+        }
+        return null;
       },
     );
   }

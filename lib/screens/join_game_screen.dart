@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:sa7/screens/pre_game_screen.dart';
 import 'package:sa7/services/game_service.dart';
 
 class JoinGameScreen extends StatefulWidget {
@@ -37,7 +38,11 @@ class _JoinGameScreenState extends State<JoinGameScreen> {
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(content: Text('Successfully joined game!')),
           );
-          Navigator.pop(context, gameCode);
+          // Navigate to PreGameScreen
+          Navigator.of(context).pushReplacementNamed(
+            '/pre-game',
+            arguments: gameCode,
+          );
         } else {
           _showErrorDialog('Failed to join game. Check the game code and try again.');
         }
