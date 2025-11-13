@@ -107,9 +107,9 @@ class _JoinGameScreenState extends State<JoinGameScreen> {
                     TextFormField(
                       controller: _gameCodeController,
                       enabled: !_isLoading,
-                      textCapitalization: TextCapitalization.characters,
+                      keyboardType: TextInputType.number,
                       decoration: InputDecoration(
-                        hintText: 'e.g., ABC123',
+                        hintText: 'e.g., 123456',
                         labelText: 'Game Code',
                         prefixIcon: const Icon(Icons.videogame_asset),
                         border: OutlineInputBorder(
@@ -130,7 +130,10 @@ class _JoinGameScreenState extends State<JoinGameScreen> {
                           return 'Please enter a game code';
                         }
                         if (value.trim().length != 6) {
-                          return 'Game code must be 6 characters';
+                          return 'Game code must be 6 digits';
+                        }
+                        if (!RegExp(r'^[0-9]{6}$').hasMatch(value.trim())) {
+                          return 'Game code must contain only numbers';
                         }
                         return null;
                       },

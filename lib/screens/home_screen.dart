@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:sa7/screens/join_game_screen.dart';
 import 'package:sa7/screens/old_games_screen.dart';
 import 'package:sa7/screens/rank_screen.dart';
@@ -70,21 +71,59 @@ class _HomeScreenState extends State<HomeScreen> {
               style: Theme.of(context).textTheme.bodyMedium,
             ),
             const SizedBox(height: 12),
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                color: const Color(0xFFE0F2F1),
-                borderRadius: BorderRadius.circular(8),
-              ),
-              child: Text(
-                gameCode,
-                textAlign: TextAlign.center,
-                style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                      color: const Color(0xFF00897B),
-                      fontWeight: FontWeight.bold,
-                      letterSpacing: 2,
+            GestureDetector(
+              onTap: () {
+                // Copy to clipboard
+                Clipboard.setData(ClipboardData(text: gameCode));
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(
+                    content: Text('Game code copied to clipboard!'),
+                    duration: Duration(seconds: 2),
+                  ),
+                );
+              },
+              child: Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFE0F2F1),
+                  borderRadius: BorderRadius.circular(8),
+                  border: Border.all(
+                    color: const Color(0xFF26A69A),
+                    width: 2,
+                  ),
+                ),
+                child: Column(
+                  children: [
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Text(
+                          gameCode,
+                          textAlign: TextAlign.center,
+                          style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                                color: const Color(0xFF00897B),
+                                fontWeight: FontWeight.bold,
+                                letterSpacing: 2,
+                              ),
+                        ),
+                        const SizedBox(width: 8),
+                        const Icon(
+                          Icons.content_copy,
+                          color: Color(0xFF00897B),
+                          size: 24,
+                        ),
+                      ],
                     ),
+                    const SizedBox(height: 8),
+                    Text(
+                      'Tap to copy',
+                      style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                            color: const Color(0xFF26A69A),
+                          ),
+                    ),
+                  ],
+                ),
               ),
             ),
             const SizedBox(height: 12),

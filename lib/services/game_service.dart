@@ -20,9 +20,9 @@ class GameService {
     return _instance!;
   }
 
-  /// Generate a short unique game code (6 characters: uppercase + digits)
+  /// Generate a short unique game code (6 digits: numbers only)
   String _generateGameCode() {
-    const characters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
+    const characters = '0123456789';
     final random = Random();
     return List.generate(6, (index) => characters[random.nextInt(characters.length)]).join();
   }
