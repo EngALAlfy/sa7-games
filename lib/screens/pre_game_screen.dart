@@ -17,12 +17,98 @@ class PreGameScreen extends StatefulWidget {
 
 class _PreGameScreenState extends State<PreGameScreen> {
   late Stream<List<GamePlayer>> _playersStream;
+  late Stream<Map<String, dynamic>?> _gameStream;
   bool _isUpdating = false;
+  String? _gameCreatorId;
+  bool _isStarting = false;
 
   @override
   void initState() {
     super.initState();
     _playersStream = GameService.instance.getGamePlayersStream(widget.gameCode);
+    _gameStream = GameService.instance.getGameStream(widget.gameCode);
+    _loadGameCreator();
+    _watchGameStatus();
+  }
+
+  Future<void> _loadGameCreator() async {
+    final gameData = await GameService.instance.getGameByCode(widget.gameCode);
+    if (gameData != null && mounted) {
+      setState(() {
+        _gameCreatorId = gameData['createdBy'] as String?;
+      });
+    }
+  }
+
+  void _watchGameStatus() {
+    _gameStream.listen((gameData) {
+      if (gameData != null && mounted) {
+        final status = gameData['status'] as String?;
+        // If game status changed to "started", navigate to game screen
+        if (status == 'started') {
+          Navigator.of(context).pushReplacementNamed(
+            '/game',
+            arguments: widget.gameCode,
+          );
+        }
+      }
+    });
+  }
+
+  Future<void> _handleStartGame() async {
+    if (_isStarting) return;
+
+    setState(() {
+      _isStarting = true;
+    });
+
+    try {
+      final success = await GameService.instance.startGame(widget.gameCode);
+
+      if (mounted) {
+        if (success) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('Game started!'),
+              duration: Duration(seconds: 1),
+            ),
+          );
+          // Navigate to game screen
+          Navigator.of(context).pushReplacementNamed(
+            '/game',
+            arguments: widget.gameCode,
+          );
+        } else {
+          _showErrorDialog('Failed to start game. Please try again.');
+        }
+      }
+    } catch (e) {
+      if (mounted) {
+        _showErrorDialog('Error starting game: $e');
+      }
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isStarting = false;
+        });
+      }
+    }
+  }
+
+  void _showErrorDialog(String message) {
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Error'),
+        content: Text(message),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('OK'),
+          ),
+        ],
+      ),
+    );
   }
 
   Future<void> _selectTeamAndRole(TeamColor team, PlayerType type) async {
@@ -96,6 +182,7 @@ class _PreGameScreenState extends State<PreGameScreen> {
           final bluePlayers = players.where((p) => p.team == TeamColor.blue).toList();
           final redPlayers = players.where((p) => p.team == TeamColor.red).toList();
           final currentUserDevice = UserService.instance.deviceId;
+          final isCreator = _gameCreatorId == currentUserDevice;
 
           return SingleChildScrollView(
             child: Padding(
@@ -113,6 +200,41 @@ class _PreGameScreenState extends State<PreGameScreen> {
                     textAlign: TextAlign.center,
                   ),
                   const SizedBox(height: 24),
+
+                  // Start Game Button (Creator Only)
+                  if (isCreator)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 16.0),
+                      child: ElevatedButton.icon(
+                        onPressed: _isStarting ? null : _handleStartGame,
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: const Color(0xFF00897B),
+                          disabledBackgroundColor: Colors.grey[400],
+                          padding: const EdgeInsets.symmetric(vertical: 12),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                        ),
+                        icon: _isStarting
+                            ? const SizedBox(
+                                width: 20,
+                                height: 20,
+                                child: CircularProgressIndicator(
+                                  valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                                  strokeWidth: 2,
+                                ),
+                              )
+                            : const Icon(Icons.play_arrow),
+                        label: Text(
+                          _isStarting ? 'Starting...' : 'Start Game',
+                          style: const TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.bold,
+                            color: Colors.white,
+                          ),
+                        ),
+                      ),
+                    ),
 
                   // Blue Team Card
                   _buildTeamCard(
@@ -172,7 +294,7 @@ class _PreGameScreenState extends State<PreGameScreen> {
 
     return Container(
       decoration: BoxDecoration(
-        color: teamColor.withOpacity(0.1),
+        color: teamColor.withValues(alpha: 0.1),
         border: Border.all(color: teamColor, width: 2),
         borderRadius: BorderRadius.circular(16),
       ),
@@ -208,7 +330,7 @@ class _PreGameScreenState extends State<PreGameScreen> {
                 ),
                 child: Text(
                   '$playersCount Players',
-                  style: TextStyle(
+                  style: const TextStyle(
                     color: Colors.white,
                     fontSize: 12,
                     fontWeight: FontWeight.bold,
@@ -308,7 +430,7 @@ class _PreGameScreenState extends State<PreGameScreen> {
               decoration: BoxDecoration(
                 color: Colors.white,
                 border: Border.all(
-                  color: teamColor.withOpacity(0.5),
+                  color: teamColor.withValues(alpha: 0.5),
                   width: 1,
                 ),
                 borderRadius: BorderRadius.circular(12),
@@ -319,7 +441,7 @@ class _PreGameScreenState extends State<PreGameScreen> {
                     width: 40,
                     height: 40,
                     decoration: BoxDecoration(
-                      color: teamColor.withOpacity(0.2),
+                      color: teamColor.withValues(alpha: 0.2),
                       shape: BoxShape.circle,
                     ),
                     child: Icon(
@@ -353,7 +475,7 @@ class _PreGameScreenState extends State<PreGameScreen> {
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                     decoration: BoxDecoration(
-                      color: teamColor.withOpacity(0.2),
+                      color: teamColor.withValues(alpha: 0.2),
                       borderRadius: BorderRadius.circular(6),
                     ),
                     child: Text(

@@ -3,10 +3,11 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:sa7/firebase_options.dart';
 import 'package:sa7/screens/first_login_screen.dart';
+import 'package:sa7/screens/game_screen.dart';
 import 'package:sa7/screens/home_screen.dart';
 import 'package:sa7/screens/pre_game_screen.dart';
 import 'package:sa7/services/user_service.dart';
-
+import 'package:sa7/services/game_service.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
@@ -54,6 +55,12 @@ class MyApp extends StatelessWidget {
           final gameCode = settings.arguments as String;
           return MaterialPageRoute(
             builder: (context) => PreGameScreen(gameCode: gameCode),
+          );
+        }
+        if (settings.name == '/game') {
+          final gameCode = settings.arguments as String;
+          return MaterialPageRoute(
+            builder: (context) => GameScreen(gameCode: gameCode),
           );
         }
         return null;

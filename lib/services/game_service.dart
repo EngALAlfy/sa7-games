@@ -310,5 +310,80 @@ class GameService {
       return null;
     }
   }
-}
 
+  /// Fetch all words from Firebase
+  Future<List<String>> getAllWords() async {
+    try {
+      final ref = _database.ref('words');
+      final snapshot = await ref.get();
+
+      if (!snapshot.exists) {
+        print('No words collection found');
+        return [];
+      }
+
+      final wordsList = List<String>.from(snapshot.value as List);
+      return wordsList;
+    } catch (e) {
+      print('Error fetching words: $e');
+      return [];
+    }
+  }
+
+  /// Select random words for the game (25 total: 8 blue, 8 red, 9 neutral)
+  List<String> _selectRandomWords(List<String> allWords) {
+    final random = Random();
+    final shuffled = List<String>.from(allWords)..shuffle(random);
+    return shuffled.take(25).toList();
+  }
+
+  /// Start a game and set up the word grid
+  Future<bool> startGame(String gameCode) async {
+    try {
+      // Fetch all available words from Firebase
+      final allWords = await getAllWords();
+      if (allWords.isEmpty) {
+        print('No words available to start game');
+        return false;
+      }
+
+      // Select 25 random words
+      final gameWords = _selectRandomWords(allWords);
+
+      // Split words: 8 blue, 8 red, 9 neutral
+      final blueWords = gameWords.sublist(0, 8);
+      final redWords = gameWords.sublist(8, 16);
+      final neutralWords = gameWords.sublist(16, 25);
+
+      // Update game status and save words to Firebase
+      final ref = _database.ref('games/$gameCode');
+      await ref.update({
+        'status': 'started',
+        'startedAt': DateTime.now().toIso8601String(),
+        'words': {
+          'all': gameWords,
+          'blue': blueWords,
+          'red': redWords,
+          'neutral': neutralWords,
+        },
+        'grid': gameWords, // The 5x5 grid display order
+      });
+
+      print('Game started with words');
+      return true;
+    } catch (e) {
+      print('Error starting game: $e');
+      return false;
+    }
+  }
+
+  /// Get game words stream for real-time updates
+  Stream<Map<String, dynamic>?> getGameStream(String gameCode) {
+    return _database.ref('games/$gameCode').onValue.map((event) {
+      if (event.snapshot.exists) {
+        return Map<String, dynamic>.from(event.snapshot.value as Map);
+      }
+      return null;
+    });
+  }
+}
