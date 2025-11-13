@@ -1,0 +1,30 @@
+{
+  "project_info": {
+    "project_number": "870767324813",
+    "firebase_url": "https://elsa7-31f46-default-rtdb.europe-west1.firebasedatabase.app",
+    "project_id": "elsa7-31f46",
+    "storage_bucket": "elsa7-31f46.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:870767324813:android:456dabe5ff790506687cc4",
+        "android_client_info": {
+          "package_name": "com.alalfy.sa7"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDjeNO2XjiodEiTtS2VAaUmIAN3nBAm-0k"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
