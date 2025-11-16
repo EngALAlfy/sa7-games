@@ -526,11 +526,14 @@ class GameService {
     }
   }
 
-  /// Get game words stream for real-time updates
   Stream<Map<String, dynamic>?> getGameStream(String gameCode) {
     return _database.ref('games/$gameCode').onValue.map((event) {
-      if (event.snapshot.exists) {
-        return Map<String, dynamic>.from(event.snapshot.value as Map);
+      final value = event.snapshot.value;
+      if (value != null && value is Map) {
+        // Convert LinkedMap<Object?, Object?> to Map<String, dynamic>
+        return Map<String, dynamic>.from(
+            value.map((key, val) => MapEntry(key.toString(), val))
+        );
       }
       return null;
     });

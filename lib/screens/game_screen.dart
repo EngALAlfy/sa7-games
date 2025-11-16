@@ -128,7 +128,13 @@ class _GameScreenState extends State<GameScreen> {
           // Determine current player info
           final deviceId = UserService.instance.deviceId;
           final playersMap = Map<String, dynamic>.from(gameData['players'] as Map? ?? {});
-          final myData = deviceId != null ? playersMap[deviceId] as Map<String, dynamic>? : null;
+          final myData = deviceId != null && playersMap[deviceId] != null
+              ? Map<String, dynamic>.from(
+            (playersMap[deviceId] as Map).map(
+                  (key, value) => MapEntry(key.toString(), value),
+            ),
+          )
+              : null;
           final myTeam = myData != null ? (myData['team'] as String?) : null; // 'blue' or 'red'
           final myType = myData != null ? (myData['type'] as String?) : null; // 'master' or 'player'
           final amIMaster = myType == 'master';
