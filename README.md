@@ -1,39 +1,28 @@
-# Pomodoro Timer
+# Sa7 - Multiplayer Team Word Game
 
-A modern Flutter Pomodoro Timer app with simple session count tracking.
+> [!NOTE]
+> This is an older personal project, shared publicly as-is and free for anyone to use or learn from. It is no longer updated or maintained, and it does not reflect my current skills or the standard of my professional work, so please do not use it to evaluate me.
+
+A real-time multiplayer word game built with Flutter and Firebase Realtime Database. Two teams (blue and red) play on a shared 25-word grid: each team's hint giver sends a one-word hint with a number, and teammates try to reveal their team's words.
+
+## Tech stack
+- Flutter / Dart (SDK `^3.8.0`, FVM stable channel)
+- State management: Provider
+- Firebase Realtime Database
+- SharedPreferences, `google_fonts`, `uuid`
+- GitHub Actions workflow that builds release and debug APKs and an AAB
 
 ## Features
+- First-run name setup with a device ID stored locally and in Firebase
+- Create a game with a 6-digit numeric code, or join one by code
+- Pre-game lobby: pick a team and a role (player or team hint giver), synced live
+- Random 25-word grid from a word list in Firebase (8 blue, 8 red, 9 neutral)
+- Turn flow: hint phase, guessing with a remaining-guesses counter, end turn
+- Past games list; leaderboard screen is a placeholder ("Coming soon")
 
-- **25-minute work sessions** followed by **5-minute rest periods**
-- **Session tracking** - Completed Pomodoro sessions are saved locally
-- **Simple controls** - Start/Pause and Reset buttons
-- **Modern flat UI** with beautiful teal color palette
-- **Clean architecture** using Model-Service pattern
-- **Poppins font** from Google Fonts for a polished look
-
-## How to Use
-
-1. Press the **Play button** to start a 25-minute work session
-2. Focus on your task until the timer completes
-3. Take a 5-minute rest when prompted
-4. Your completed session count is automatically saved and displayed
-5. Use **Pause** to temporarily stop the timer
-6. Use **Reset** to start over
-
-## Architecture
-
-- **Services**: 
-  - `StorageService` - Simple key-value storage for session count
-  - `TimerService` - Timer logic and state management
-- **Screens**: UI components with Material Design 3
-
-## Dependencies
-
-- `shared_preferences` - Lightweight local storage for session count
-- `google_fonts` - Poppins font family
-
-## Color Palette
-
-- Primary: Teal 600 (#00897B)
-- Secondary: Teal 300 (#26A69A)
-- Background: Teal 50 (#E0F2F1)
+## Getting started
+```bash
+flutter pub get
+flutter run
+```
+A Firebase project configuration is required.
